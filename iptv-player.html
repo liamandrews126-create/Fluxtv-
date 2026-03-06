@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV Player</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #10141c;
+    --surface2: #161b26;
+    --border: #1e2535;
+    --accent: #00e5ff;
+    --accent2: #ff3d6b;
+    --accent3: #7c3aed;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #334155;
+    --glow: rgba(0, 229, 255, 0.15);
+    --red-glow: rgba(255, 61, 107, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent);
+    white-space: nowrap;
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .m3u-input-group {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .m3u-input-group input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .m3u-input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glow); }
+  .m3u-input-group input::placeholder { color: var(--text-dim); }
+
+  button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 8px 18px;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  button:hover { background: #33ecff; box-shadow: 0 0 16px var(--glow); }
+
+  .btn-danger { background: var(--accent2); }
+  .btn-danger:hover { background: #ff6b8a; box-shadow: 0 0 16px var(--red-glow); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); box-shadow: none; }
+  .btn-ghost.active { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 300px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 6px;
+    text-align: center;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  .search-box {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    outline: none;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--text-dim); }
+
+  /* GROUP FILTER */
+  .group-filter {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow-x: auto;
+    display: flex;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .group-pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .group-pill:hover, .group-pill.active { border-color: var(--accent); color: var(--accent); background: var(--glow); }
+
+  /* CHANNEL LIST */
+  .channel-list {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .channel-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(30, 37, 53, 0.5);
+    transition: background 0.15s;
+    position: relative;
+  }
+
+  .channel-item:hover { background: var(--surface2); }
+  .channel-item.active { background: rgba(0, 229, 255, 0.06); border-left: 2px solid var(--accent); }
+
+  .ch-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    object-fit: contain;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .ch-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+
+  .ch-info { flex: 1; overflow: hidden; }
+
+  .ch-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ch-group {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-top: 1px;
+  }
+
+  .fav-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 3px;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+
+  .fav-btn:hover { color: #fbbf24; box-shadow: none; background: rgba(251, 191, 36, 0.1); }
+  .fav-btn.active { color: #fbbf24; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .empty-state .icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+
+  /* PLAYER AREA */
+  .player-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .video-wrapper {
+    flex: 1;
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .player-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--text-dim);
+    height: 100%;
+  }
+
+  .player-placeholder .big-icon { font-size: 64px; opacity: 0.15; }
+
+  .player-placeholder p {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .now-playing-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .np-info { flex: 1; overflow: hidden; }
+
+  .np-channel {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .np-epg {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .live-badge {
+    background: var(--accent2);
+    color: white;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .status-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    border: 1px solid;
+    flex-shrink: 0;
+  }
+
+  .status-loading { color: #fbbf24; border-color: #fbbf24; }
+  .status-error { color: var(--accent2); border-color: var(--accent2); }
+
+  /* EPG PANEL */
+  .epg-panel {
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    flex-shrink: 0;
+    display: none;
+  }
+
+  .epg-panel.visible { display: block; }
+
+  .epg-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .epg-grid {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    padding-bottom: 4px;
+  }
+
+  .epg-item {
+    flex-shrink: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    min-width: 150px;
+    max-width: 200px;
+  }
+
+  .epg-item.now { border-color: var(--accent); background: rgba(0, 229, 255, 0.05); }
+
+  .epg-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .epg-item:not(.now) .epg-time { color: var(--text-muted); }
+
+  .epg-show {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* LOADING OVERLAY */
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    display: none;
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* CHANNEL COUNT */
+  .ch-count {
+    padding: 6px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 10px 16px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    z-index: 9999;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 4px 20px var(--glow);
+  }
+
+  @keyframes slideIn {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* HLS error message */
+  .hls-note {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 6px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">FLUX<span>TV</span></div>
+  <div class="m3u-input-group">
+    <input type="text" id="m3uUrl" placeholder="Paste your M3U playlist URL here..." />
+    <button onclick="loadM3U()">⬇ LOAD</button>
+    <button class="btn-ghost" onclick="loadDemo()">DEMO</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <div class="tab active" onclick="switchTab('all')" id="tab-all">ALL</div>
+      <div class="tab" onclick="switchTab('favs')" id="tab-favs">★ FAVS</div>
+      <div class="tab" onclick="switchTab('epg')" id="tab-epg">EPG</div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search channels..." oninput="filterChannels()" />
+    </div>
+
+    <div class="group-filter" id="groupFilter"></div>
+
+    <div class="ch-count" id="chCount">No channels loaded</div>
+
+    <div class="channel-list" id="channelList">
+      <div class="empty-state">
+        <div class="icon">📡</div>
+        <p>Load an M3U playlist to get started</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYER -->
+  <div class="player-area">
+    <div class="video-wrapper">
+      <div class="player-placeholder" id="placeholder">
+        <div class="big-icon">📺</div>
+        <p>Select a channel to watch</p>
+      </div>
+      <video id="videoPlayer" style="display:none" controls autoplay></video>
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- NOW PLAYING BAR -->
+    <div class="now-playing-bar" id="nowPlayingBar" style="display:none">
+      <div class="np-info">
+        <div class="np-channel" id="npChannel">—</div>
+        <div class="np-epg" id="npEpg">No EPG data</div>
+      </div>
+      <span class="live-badge">● LIVE</span>
+      <span id="statusBadge" style="display:none" class="status-badge"></span>
+    </div>
+
+    <!-- EPG PANEL -->
+    <div class="epg-panel" id="epgPanel">
+      <div class="epg-title">Program Guide</div>
+      <div class="epg-grid" id="epgGrid"></div>
+    </div>
+
+    <div class="hls-note" id="hlsNote" style="display:none">
+      ⚠️ Some streams require an external player (VLC, Kodi) if they use DRM or custom protocols.
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js"></script>
+<script>
+  let allChannels = [];
+  let favorites = JSON.parse(localStorage.getItem('iptv_favs') || '[]');
+  let currentTab = 'all';
+  let activeGroup = 'ALL';
+  let currentChannel = null;
+  let hlsInstance = null;
+
+  // ─── M3U PARSER ───────────────────────────────────────────────
+  function parseM3U(text) {
+    const lines = text.split('\n');
+    const channels = [];
+    let current = null;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line.startsWith('#EXTINF')) {
+        current = { name: '', group: 'Uncategorized', logo: '', url: '', epg: '' };
+        // name
+        const nameMatch = line.match(/,(.+)$/);
+        if (nameMatch) current.name = nameMatch[1].trim();
+        // tvg-name
+        const tvgName = line.match(/tvg-name="([^"]*)"/);
+        if (tvgName && tvgName[1]) current.name = tvgName[1].trim() || current.name;
+        // group
+        const groupMatch = line.match(/group-title="([^"]*)"/);
+        if (groupMatch) current.group = groupMatch[1].trim() || 'Uncategorized';
+        // logo
+        const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+        if (logoMatch) current.logo = logoMatch[1].trim();
+        // epg id
+        const epgMatch = line.match(/tvg-id="([^"]*)"/);
+        if (epgMatch) current.epg = epgMatch[1].trim();
+      } else if (line.startsWith('http') && current) {
+        current.url = line;
+        channels.push(current);
+        current = null;
+      }
+    }
+    return channels;
+  }
+
+  // ─── LOAD M3U ─────────────────────────────────────────────────
+  async function loadM3U() {
+    const url = document.getElementById('m3uUrl').value.trim();
+    if (!url) { showToast('Please enter an M3U URL'); return; }
+
+    showToast('Loading playlist...');
+    try {
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error('Failed to fetch');
+      const text = await res.text();
+      if (!text.includes('#EXTM3U') && !text.includes('#EXTINF')) throw new Error('Not a valid M3U file');
+
+      allChannels = parseM3U(text);
+      if (allChannels.length === 0) throw new Error('No channels found');
+
+      showToast(`✓ Loaded ${allChannels.length} channels`);
+      renderSidebar();
+    } catch (e) {
+      showToast('⚠ Error: ' + e.message);
+    }
+  }
+
+  // ─── DEMO DATA ─────────────────────────────────────────────────
+  function loadDemo() {
+    allChannels = [
+      { name: 'CNN International', group: 'News', logo: '', url: 'https://cnn-cnninternational-1-eu.samsung.wurl.com/manifest/playlist.m3u8', epg: 'cnn' },
+      { name: 'Bloomberg TV', group: 'News', logo: '', url: 'https://bloomberg-bloomberg-1-us.samsung.wurl.com/manifest/playlist.m3u8', epg: 'bloomberg' },
+      { name: 'NASA TV', group: 'Science', logo: '', url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8', epg: 'nasa' },
+      { name: 'Red Bull TV', group: 'Sports', logo: '', url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8', epg: 'redbull' },
+      { name: 'France 24 EN', group: 'News', logo: '', url: 'https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8', epg: 'france24' },
+      { name: 'DW English', group: 'News', logo: '', url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8', epg: 'dw' },
+      { name: 'Aljazeera English', group: 'News', logo: '', url: 'https://live-hls-web-aje.getaj.net/AJE/index.m3u8', epg: 'aje' },
+      { name: 'ABC News', group: 'News', logo: '', url: 'https://content.uplynk.com/channel/3324f2467c414329b3b0cc5cd987b6be.m3u8', epg: 'abc' },
+      { name: 'Euronews EN', group: 'News', logo: '', url: 'https://euronews-euronews-english-1-eu.samsung.wurl.com/manifest/playlist.m3u8', epg: 'euronews' },
+    ];
+    showToast(`✓ Demo: ${allChannels.length} channels loaded`);
+    renderSidebar();
+  }
+
+  // ─── RENDER SIDEBAR ───────────────────────────────────────────
+  function renderSidebar() {
+    buildGroupFilter();
+    filterChannels();
+  }
+
+  function buildGroupFilter() {
+    const groups = ['ALL', ...new Set(allChannels.map(c => c.group))].sort((a, b) => a === 'ALL' ? -1 : a.localeCompare(b));
+    const el = document.getElementById('groupFilter');
+    el.innerHTML = groups.map(g =>
+      `<div class="group-pill ${g === activeGroup ? 'active' : ''}" onclick="setGroup('${g.replace(/'/g, "\\'")}')">${g}</div>`
+    ).join('');
+  }
+
+  function setGroup(g) {
+    activeGroup = g;
+    buildGroupFilter();
+    filterChannels();
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    ['all','favs','epg'].forEach(t => {
+      document.getElementById('tab-'+t).classList.toggle('active', t === tab);
+    });
+    filterChannels();
+  }
+
+  function filterChannels() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    let channels = allChannels;
+
+    if (currentTab === 'favs') {
+      channels = channels.filter(c => favorites.includes(c.name));
+    }
+
+    if (activeGroup !== 'ALL') {
+      channels = channels.filter(c => c.group === activeGroup);
+    }
+
+    if (search) {
+      channels = channels.filter(c => c.name.toLowerCase().includes(search));
+    }
+
+    renderChannels(channels);
+  }
+
+  function renderChannels(channels) {
+    const el = document.getElementById('channelList');
+    document.getElementById('chCount').textContent = `${channels.length} channel${channels.length !== 1 ? 's' : ''}`;
+
+    if (channels.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No channels found</p></div>`;
+      return;
+    }
+
+    el.innerHTML = channels.map((ch, i) => {
+      const isFav = favorites.includes(ch.name);
+      const isActive = currentChannel && currentChannel.name === ch.name;
+      const initials = ch.name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+      const logoHtml = ch.logo
+        ? `<div class="ch-logo"><img src="${ch.logo}" onerror="this.parentElement.textContent='${initials}'" /></div>`
+        : `<div class="ch-logo">${initials}</div>`;
+
+      return `<div class="channel-item ${isActive ? 'active' : ''}" onclick="playChannel(${allChannels.indexOf(ch)})">
+        ${logoHtml}
+        <div class="ch-info">
+          <div class="ch-name">${ch.name}</div>
+          <div class="ch-group">${ch.group}</div>
+        </div>
+        <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav(event, '${ch.name.replace(/'/g, "\\'")}')">${isFav ? '★' : '☆'}</button>
+      </div>`;
+    }).join('');
+  }
+
+  // ─── PLAY ──────────────────────────────────────────────────────
+  function playChannel(idx) {
+    const ch = allChannels[idx];
+    currentChannel = ch;
+    filterChannels();
+
+    document.getElementById('placeholder').style.display = 'none';
+    const video = document.getElementById('videoPlayer');
+    video.style.display = 'block';
+    document.getElementById('nowPlayingBar').style.display = 'flex';
+    document.getElementById('npChannel').textContent = ch.name;
+    document.getElementById('npEpg').textContent = ch.group;
+    document.getElementById('hlsNote').style.display = 'none';
+
+    setStatus('');
+
+    // Destroy previous HLS
+    if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+
+    const url = ch.url;
+    const isHLS = url.includes('.m3u8') || url.includes('m3u8');
+
+    if (isHLS && Hls.isSupported()) {
+      hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hlsInstance.loadSource(url);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.ERROR, (e, data) => {
+        if (data.fatal) {
+          setStatus('ERROR', 'error');
+          document.getElementById('hlsNote').style.display = 'block';
+        }
+      });
+      hlsInstance.on(Hls.Events.MANIFEST_LOADED, () => setStatus(''));
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;
+    } else {
+      video.src = url;
+    }
+
+    video.play().catch(() => setStatus('Click play ▶', 'loading'));
+    generateFakeEPG(ch);
+  }
+
+  function setStatus(msg, type='') {
+    const badge = document.getElementById('statusBadge');
+    if (!msg) { badge.style.display = 'none'; return; }
+    badge.style.display = 'inline';
+    badge.textContent = msg;
+    badge.className = 'status-badge status-' + type;
+  }
+
+  // ─── FAKE EPG ──────────────────────────────────────────────────
+  function generateFakeEPG(ch) {
+    const panel = document.getElementById('epgPanel');
+    const grid = document.getElementById('epgGrid');
+    panel.classList.add('visible');
+
+    const shows = [
+      'Morning News','World Report','Live Update','Breaking News','Documentary','Sport Highlights',
+      'Evening Edition','Tech Today','Market Watch','Night Show','Special Report','Talk Show'
+    ];
+
+    const now = new Date();
+    let t = new Date(now);
+    t.setMinutes(0, 0, 0);
+    if (now.getMinutes() > 30) t.setMinutes(30);
+
+    const items = [];
+    for (let i = -1; i < 6; i++) {
+      const start = new Date(t.getTime() + i * 30 * 60000);
+      const label = `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')}`;
+      const show = shows[Math.floor(Math.random() * shows.length)];
+      const isNow = i === 0;
+      items.push(`<div class="epg-item ${isNow ? 'now' : ''}">
+        <div class="epg-time">${label}${isNow ? ' · NOW' : ''}</div>
+        <div class="epg-show">${show}</div>
+      </div>`);
+    }
+
+    grid.innerHTML = items.join('');
+    if (currentTab === 'epg') {
+      // also update epg tab view
+    }
+  }
+
+  // ─── FAVORITES ─────────────────────────────────────────────────
+  function toggleFav(e, name) {
+    e.stopPropagation();
+    const idx = favorites.indexOf(name);
+    if (idx > -1) favorites.splice(idx, 1);
+    else favorites.push(name);
+    localStorage.setItem('iptv_favs', JSON.stringify(favorites));
+    filterChannels();
+    showToast(idx > -1 ? '☆ Removed from favorites' : '★ Added to favorites');
+  }
+
+  // ─── TOAST ─────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg) {
+    let t = document.querySelector('.toast');
+    if (t) t.remove();
+    clearTimeout(toastTimer);
+    t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    toastTimer = setTimeout(() => t.remove(), 3000);
+  }
+
+  // Keyboard shortcut: F = fullscreen
+  document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') {
+      const v = document.getElementById('videoPlayer');
+      if (v.style.display !== 'none') {
+        if (!document.fullscreenElement) v.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    }
+  });
+</script>
+</body>
+</html>
